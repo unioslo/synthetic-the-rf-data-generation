@@ -3,38 +3,41 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21142261.svg)](https://doi.org/10.5281/zenodo.21142261)
 
 This repository contains MATLAB code for generating synthetic ultrasound RF
-channel data for ultrasound time-harmonic elastography (THE). The framework
+channel data for time-harmonic elastography (THE). The framework
 links numerically simulated shear-wave motion to pulse-echo ultrasound
 simulation by encoding the motion into a time-varying acoustic scatterer
-distribution.
+distribution. The known motion and material properties provide references for
+studying ultrasound acquisition, beamforming and motion estimation.
 
 The code accompanies the manuscript:
 
-> Synthetic ultrasound channel data generation for time-harmonic shear-wave
-> elastography
+> Synthetic ultrasound data generation for time-harmonic shear-wave elastography
 
-The examples reproduce the two case studies described in the manuscript:
+The two example scripts demonstrate the model types used in the manuscript:
 
-- a phantom-mimicking model simulated with the k-Wave elastic solver;
-- a realistic three-dimensional liver model represented by a tetrahedral FEM
-  mesh and simulated motion stored in an HDF5 file.
+- `sim_phantom_main.m`: a phantom-mimicking model with shear-wave propagation
+  simulated by k-Wave and plane-wave ultrasound acquisition;
+- `sim_liver_main.m`: a three-dimensional liver model with a tetrahedral mesh,
+  precomputed FEM motion and diverging-wave ultrasound acquisition. The mesh
+  and motion are supplied in `Liver-sim-data.h5`; this script does not run
+  FreeFEM++.
 
 ## Overview
 
 The simulation pipeline follows three main steps:
 
 1. Compute or load a time-dependent shear-wave motion field.
-2. Convert the motion field into time-varying scatterer coordinates.
+2. Update the scatterer positions between ultrasound transmissions using the
+   simulated motion and linear spatial interpolation.
 3. Use Field II to generate synthetic pulse-echo RF channel data.
 
-Optional sections in the main scripts compute ground-truth motion fields on the
-ultrasound image grid, beamform the RF channel data with USTB and estimate
-inter-frame displacement with USTB autocorrelation.
+The RF channel data are the main output of the framework. Optional sections
+compute ground-truth displacement on the ultrasound image grid, beamform the
+RF data with USTB and estimate inter-frame displacement using autocorrelation.
+The k-MDEV SWS reconstruction and quantitative analysis scripts used in the
+manuscript are not included in this repository.
 
 ## Requirements
-
-The code is written for MATLAB. It has been checked in this workspace with
-MATLAB R2024a.
 
 Required external toolboxes/software:
 
@@ -42,24 +45,38 @@ Required external toolboxes/software:
 - [k-Wave](http://www.k-wave.org/) for the phantom shear-wave simulation.
 - [USTB](https://ultrasoundtoolbox.com/) for the optional beamforming and displacement estimation sections.
 
-If USTB is not installed, comment out the optional beamforming section in the
-main script after the RF data have been generated.
-
 ## Setup
 
-1. Clone or download this repository.
+1. Clone or download this repository:
+
+   ```sh
+   git clone https://github.com/unioslo/synthetic-the-rf-data-generation.git
+   cd synthetic-the-rf-data-generation
+   ```
 
 2. Start MATLAB in the repository root.
 
-3. Edit the dependency paths at the top of the main scripts if needed:
+3. Add the installed toolboxes to the MATLAB path and replace the placeholder
+   paths in the main scripts:
 
-```matlab
-addpath('/path/to/field_II/')
-addpath('/path/to/ustb')
-```
+   ```matlab
+   addpath('/path/to/field_II/')
+   addpath('/path/to/k-Wave/')
+   addpath('/path/to/ustb/')
+   ```
 
-4. Edit the output path `SAVE_DIR` near the end of each main script so that it
-points to a writable location on your machine.
+4. Review the simulation, transducer and probe-position settings in the main
+   script. The phantom script uses `DATA_CAST = 'gpuArray-single'` by default,
+   which requires a supported NVIDIA GPU. For CPU execution, set it to
+   `'single'`. Skip the visualization sections when running without graphics.
+
+5. Set `SAVE_DIR` near the end of the script to a complete output filename,
+   such as `/path/to/results/phantom_data.mat`. The parent folder must exist.
+
+To generate RF data without USTB, skip both the optional beamforming and
+displacement-estimation sections. Remove `channel_data`, `autocorr_params`
+and `displacement_estimation_autocorr` from the final `save` call. If the
+ground-truth section is also skipped, remove `disp_gt` from that call.
 
 ## Running the Examples
 
@@ -81,13 +98,16 @@ sim_liver_main
 
 ## Main Outputs
 
-The main scripts save variables such as:
+The main scripts save:
 
 - `RF`: simulated RF channel data from Field II;
-- `disp_gt`: ground-truth motion projected onto the ultrasound image direction;
-- `channel_data`: USTB channel-data object that contain all the required parameters for beamforming;
-- `displacement_estimation_autocorr`: USTB beamformed-data object containing displacement estimated by autocorrelation;
-
+- `disp_gt`: ground-truth displacement projected onto the ultrasound image
+  direction, when computed;
+- `channel_data`: a USTB object containing the RF data and acquisition metadata,
+  when the USTB sections are run;
+- `displacement_estimation_autocorr`: displacement estimated using USTB
+  autocorrelation, when computed;
+- probe position, orientation, scene depth and autocorrelation settings.
 
 The RF array is arranged as:
 
@@ -95,29 +115,35 @@ The RF array is arranged as:
 [samples, receive elements, transmits, frames]
 ```
 
-## Notes on Reproducibility
+The motion and ground-truth arrays describe intervals between RF frames, so
+they have one fewer time sample than the RF data.
 
-- The phantom example performs a full k-Wave shear-wave simulation and can be
-  computationally expensive.
-- A large number of scatterers is required to establish fully developed
-  ultrasound speckle statistics. Consequently, the Field II simulation is also
-  computationally expensive; in the current examples, one RF frame can take
-  roughly half an hour to compute for phantom model and roughly six hours for liver model due to the the large convex-probe scene, depending on hardware and scatterer count.
-- Enabling frequency-dependent attenuation substantially increases the per-frame Field II simulation time.
-- Field II simulation is run inside `parfor` in `FIELD_calc_RF.m`.
+## Computation Time
+
+The revised manuscript reports the following average RF generation times
+for one frame on one MATLAB worker:
+
+| Model | RF generation time | CPU hardware |
+| --- | --- | --- |
+| Phantom | 21 min/frame | AMD EPYC 7642 |
+| Liver | 7.6 h/frame | AMD EPYC 7702 |
+
+These timings describe the manuscript runs. Runtime depends on the hardware,
+scatterer count, acquisition settings and attenuation. `FIELD_calc_RF.m`
+assigns RF frames to workers using `parfor`.
 
 ## Citation
 
-If you use this code, please cite the accompanying manuscript. A final citation
-entry will be added when the paper details are available.
+If you use this code, please cite the accompanying manuscript and the
+[archived code](https://doi.org/10.5281/zenodo.21142261). The manuscript is
+under review at *Ultrasonics*; the following is a provisional citation:
 
 ```bibtex
-@article{han2026syntheticTHE,
-  title   = {Synthetic ultrasound channel data generation for time-harmonic shear-wave elastography},
-  author  = {Han, Chaoran and N{\ae}sholm, Sven Peter and Austeng, Andreas and Ziksari, Mahsa Sotoodeh and Karabiyik, Y{\"u}cel},
-  journal = {IEEE Transactions on Ultrasonics, Ferroelectrics, and Frequency Control},
+@unpublished{han2026syntheticTHE,
+  title   = {Synthetic ultrasound data generation for time-harmonic shear-wave elastography},
+  author  = {Han, Chaoran and N{\"a}sholm, Sven Peter and Austeng, Andreas and Sotoodeh Ziksari, Mahsa and Karabiyik, Y{\"u}cel},
   year    = {2026},
-  note    = {Manuscript under review}
+  note    = {Manuscript under review at Ultrasonics}
 }
 ```
 
