@@ -1,6 +1,6 @@
 # Synthetic Ultrasound RF Channel Data for Time-Harmonic Elastography
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21142261.svg)](https://doi.org/10.5281/zenodo.21142261)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24165060.svg)](https://doi.org/10.5281/zenodo.24165060)
 
 This repository contains MATLAB code for generating synthetic ultrasound RF
 channel data for time-harmonic elastography (THE). The framework
