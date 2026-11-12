@@ -52,17 +52,17 @@ for i = 1:num_updates
     disp_whole = zeros(Nx, Ny, Nz);
     disp_whole(logical(sensor.mask)) = motion.x(:,i);
     Dx_gt = interpn(kgrid.x, kgrid.y, kgrid.z, disp_whole, ...
-        gt_grid(1,:), gt_grid(2,:), gt_grid(3,:), 'spline');
+        gt_grid(1,:), gt_grid(2,:), gt_grid(3,:), 'linear');
 
     disp_whole = zeros(Nx, Ny, Nz);
     disp_whole(logical(sensor.mask)) = motion.y(:,i);
     Dy_gt = interpn(kgrid.x, kgrid.y, kgrid.z, disp_whole, ...
-        gt_grid(1,:), gt_grid(2,:), gt_grid(3,:), 'spline');
+        gt_grid(1,:), gt_grid(2,:), gt_grid(3,:), 'linear');
 
     disp_whole = zeros(Nx, Ny, Nz);
     disp_whole(logical(sensor.mask)) = motion.z(:,i);
     Dz_gt = interpn(kgrid.x, kgrid.y, kgrid.z, disp_whole, ...
-        gt_grid(1,:), gt_grid(2,:), gt_grid(3,:), 'spline');
+        gt_grid(1,:), gt_grid(2,:), gt_grid(3,:), 'linear');
 
     Dx_gt(isnan(Dx_gt)) = 0;
     Dy_gt(isnan(Dy_gt)) = 0;

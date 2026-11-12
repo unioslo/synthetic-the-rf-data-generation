@@ -34,17 +34,17 @@ for i = 1:num_updates
     disp_whole = zeros(Nx, Ny, Nz);
     disp_whole(logical(sensor.mask)) = motion.x(:,i);
     Dx_intrp = interpn(kgrid.x, kgrid.y, kgrid.z, disp_whole, ...
-        sca_mesh(1,:,i), sca_mesh(2,:,i), sca_mesh(3,:,i), 'spline');
+        sca_mesh(1,:,i), sca_mesh(2,:,i), sca_mesh(3,:,i), 'linear');
 
     disp_whole = zeros(Nx, Ny, Nz);
     disp_whole(logical(sensor.mask)) = motion.y(:,i);
     Dy_intrp = interpn(kgrid.x, kgrid.y, kgrid.z, disp_whole, ...
-        sca_mesh(1,:,i), sca_mesh(2,:,i), sca_mesh(3,:,i), 'spline');
+        sca_mesh(1,:,i), sca_mesh(2,:,i), sca_mesh(3,:,i), 'linear');
 
     disp_whole = zeros(Nx, Ny, Nz);
     disp_whole(logical(sensor.mask)) = motion.z(:,i);
     Dz_intrp = interpn(kgrid.x, kgrid.y, kgrid.z, disp_whole, ...
-        sca_mesh(1,:,i), sca_mesh(2,:,i), sca_mesh(3,:,i), 'spline');
+        sca_mesh(1,:,i), sca_mesh(2,:,i), sca_mesh(3,:,i), 'linear');
 
     Dx_intrp(isnan(Dx_intrp)) = 0;
     Dy_intrp(isnan(Dy_intrp)) = 0;
